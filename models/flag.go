@@ -8,12 +8,38 @@ import (
 	"time"
 )
 
+type FlagResponse interface {
+	Flag | FlagData | FlagDefaultData
+}
+
 //reform:public.flags
 type Flag struct {
-	FlagName  string          `reform:"flag_name,pk" json:"flag_name"`
-	Enable    bool            `reform:"enable" json:"enable"`
-	Data      json.RawMessage `reform:"data" json:"data"`
-	CreatedAt time.Time       `reform:"created_at" json:"created_at"`
+	FlagName    string          `reform:"flag_name,pk" json:"flag_name"`
+	Enable      bool            `reform:"enable" json:"enable"`
+	Data        json.RawMessage `reform:"data" json:"data"`
+	DefaultData json.RawMessage `reform:"default_data" json:"default_data"`
+	ActiveFrom  time.Time       `reform:"active_from" json:"active_from"`
+	CreatedUser string          `reform:"created_user" json:"created_user"`
+	CreatedAt   time.Time       `reform:"created_at" json:"created_at"`
+	UpdatedAt   time.Time       `reform:"updated_at" json:"updated_at"`
+}
+
+//reform:public.flags
+type FlagDefaultData struct {
+	FlagName    string          `reform:"flag_name,pk" json:"flag_name"`
+	Enable      bool            `reform:"enable" json:"enable"`
+	DefaultData json.RawMessage `reform:"default_data" json:"default_data"`
+	ActiveFrom  time.Time       `reform:"active_from" json:"active_from"`
+	UpdatedAt   time.Time       `reform:"updated_at" json:"updated_at"`
+}
+
+//reform:public.flags
+type FlagData struct {
+	FlagName   string          `reform:"flag_name,pk" json:"flag_name"`
+	Enable     bool            `reform:"enable" json:"enable"`
+	Data       json.RawMessage `reform:"data" json:"data"`
+	ActiveFrom time.Time       `reform:"active_from" json:"active_from"`
+	UpdatedAt  time.Time       `reform:"updated_at" json:"updated_at"`
 }
 
 // TableName returns the table name.

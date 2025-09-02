@@ -31,7 +31,11 @@ func (v *flagTableType) Columns() []string {
 		"flag_name",
 		"enable",
 		"data",
+		"default_data",
+		"active_from",
+		"created_user",
 		"created_at",
+		"updated_at",
 	}
 }
 
@@ -60,7 +64,11 @@ var FlagTable = &flagTableType{
 			{Name: "FlagName", Type: "string", Column: "flag_name"},
 			{Name: "Enable", Type: "bool", Column: "enable"},
 			{Name: "Data", Type: "json.RawMessage", Column: "data"},
+			{Name: "DefaultData", Type: "json.RawMessage", Column: "default_data"},
+			{Name: "ActiveFrom", Type: "time.Time", Column: "active_from"},
+			{Name: "CreatedUser", Type: "string", Column: "created_user"},
 			{Name: "CreatedAt", Type: "time.Time", Column: "created_at"},
+			{Name: "UpdatedAt", Type: "time.Time", Column: "updated_at"},
 		},
 		PKFieldIndex: 0,
 	},
@@ -69,11 +77,15 @@ var FlagTable = &flagTableType{
 
 // String returns a string representation of this struct or record.
 func (s Flag) String() string {
-	res := make([]string, 4)
+	res := make([]string, 8)
 	res[0] = "FlagName: " + reform.Inspect(s.FlagName, true)
 	res[1] = "Enable: " + reform.Inspect(s.Enable, true)
 	res[2] = "Data: " + reform.Inspect(s.Data, true)
-	res[3] = "CreatedAt: " + reform.Inspect(s.CreatedAt, true)
+	res[3] = "DefaultData: " + reform.Inspect(s.DefaultData, true)
+	res[4] = "ActiveFrom: " + reform.Inspect(s.ActiveFrom, true)
+	res[5] = "CreatedUser: " + reform.Inspect(s.CreatedUser, true)
+	res[6] = "CreatedAt: " + reform.Inspect(s.CreatedAt, true)
+	res[7] = "UpdatedAt: " + reform.Inspect(s.UpdatedAt, true)
 	return strings.Join(res, ", ")
 }
 
@@ -84,7 +96,11 @@ func (s *Flag) Values() []interface{} {
 		s.FlagName,
 		s.Enable,
 		s.Data,
+		s.DefaultData,
+		s.ActiveFrom,
+		s.CreatedUser,
 		s.CreatedAt,
+		s.UpdatedAt,
 	}
 }
 
@@ -95,7 +111,11 @@ func (s *Flag) Pointers() []interface{} {
 		&s.FlagName,
 		&s.Enable,
 		&s.Data,
+		&s.DefaultData,
+		&s.ActiveFrom,
+		&s.CreatedUser,
 		&s.CreatedAt,
+		&s.UpdatedAt,
 	}
 }
 
@@ -142,6 +162,282 @@ var (
 	_ fmt.Stringer  = (*Flag)(nil)
 )
 
+type flagDefaultDataTableType struct {
+	s parse.StructInfo
+	z []interface{}
+}
+
+// Schema returns a schema name in SQL database ("public").
+func (v *flagDefaultDataTableType) Schema() string {
+	return v.s.SQLSchema
+}
+
+// Name returns a view or table name in SQL database ("flags").
+func (v *flagDefaultDataTableType) Name() string {
+	return v.s.SQLName
+}
+
+// Columns returns a new slice of column names for that view or table in SQL database.
+func (v *flagDefaultDataTableType) Columns() []string {
+	return []string{
+		"flag_name",
+		"enable",
+		"default_data",
+		"active_from",
+		"updated_at",
+	}
+}
+
+// NewStruct makes a new struct for that view or table.
+func (v *flagDefaultDataTableType) NewStruct() reform.Struct {
+	return new(FlagDefaultData)
+}
+
+// NewRecord makes a new record for that table.
+func (v *flagDefaultDataTableType) NewRecord() reform.Record {
+	return new(FlagDefaultData)
+}
+
+// PKColumnIndex returns an index of primary key column for that table in SQL database.
+func (v *flagDefaultDataTableType) PKColumnIndex() uint {
+	return uint(v.s.PKFieldIndex)
+}
+
+// FlagDefaultDataTable represents flags view or table in SQL database.
+var FlagDefaultDataTable = &flagDefaultDataTableType{
+	s: parse.StructInfo{
+		Type:      "FlagDefaultData",
+		SQLSchema: "public",
+		SQLName:   "flags",
+		Fields: []parse.FieldInfo{
+			{Name: "FlagName", Type: "string", Column: "flag_name"},
+			{Name: "Enable", Type: "bool", Column: "enable"},
+			{Name: "DefaultData", Type: "json.RawMessage", Column: "default_data"},
+			{Name: "ActiveFrom", Type: "time.Time", Column: "active_from"},
+			{Name: "UpdatedAt", Type: "time.Time", Column: "updated_at"},
+		},
+		PKFieldIndex: 0,
+	},
+	z: new(FlagDefaultData).Values(),
+}
+
+// String returns a string representation of this struct or record.
+func (s FlagDefaultData) String() string {
+	res := make([]string, 5)
+	res[0] = "FlagName: " + reform.Inspect(s.FlagName, true)
+	res[1] = "Enable: " + reform.Inspect(s.Enable, true)
+	res[2] = "DefaultData: " + reform.Inspect(s.DefaultData, true)
+	res[3] = "ActiveFrom: " + reform.Inspect(s.ActiveFrom, true)
+	res[4] = "UpdatedAt: " + reform.Inspect(s.UpdatedAt, true)
+	return strings.Join(res, ", ")
+}
+
+// Values returns a slice of struct or record field values.
+// Returned interface{} values are never untyped nils.
+func (s *FlagDefaultData) Values() []interface{} {
+	return []interface{}{
+		s.FlagName,
+		s.Enable,
+		s.DefaultData,
+		s.ActiveFrom,
+		s.UpdatedAt,
+	}
+}
+
+// Pointers returns a slice of pointers to struct or record fields.
+// Returned interface{} values are never untyped nils.
+func (s *FlagDefaultData) Pointers() []interface{} {
+	return []interface{}{
+		&s.FlagName,
+		&s.Enable,
+		&s.DefaultData,
+		&s.ActiveFrom,
+		&s.UpdatedAt,
+	}
+}
+
+// View returns View object for that struct.
+func (s *FlagDefaultData) View() reform.View {
+	return FlagDefaultDataTable
+}
+
+// Table returns Table object for that record.
+func (s *FlagDefaultData) Table() reform.Table {
+	return FlagDefaultDataTable
+}
+
+// PKValue returns a value of primary key for that record.
+// Returned interface{} value is never untyped nil.
+func (s *FlagDefaultData) PKValue() interface{} {
+	return s.FlagName
+}
+
+// PKPointer returns a pointer to primary key field for that record.
+// Returned interface{} value is never untyped nil.
+func (s *FlagDefaultData) PKPointer() interface{} {
+	return &s.FlagName
+}
+
+// HasPK returns true if record has non-zero primary key set, false otherwise.
+func (s *FlagDefaultData) HasPK() bool {
+	return s.FlagName != FlagDefaultDataTable.z[FlagDefaultDataTable.s.PKFieldIndex]
+}
+
+// SetPK sets record primary key, if possible.
+//
+// Deprecated: prefer direct field assignment where possible: s.FlagName = pk.
+func (s *FlagDefaultData) SetPK(pk interface{}) {
+	reform.SetPK(s, pk)
+}
+
+// check interfaces
+var (
+	_ reform.View   = FlagDefaultDataTable
+	_ reform.Struct = (*FlagDefaultData)(nil)
+	_ reform.Table  = FlagDefaultDataTable
+	_ reform.Record = (*FlagDefaultData)(nil)
+	_ fmt.Stringer  = (*FlagDefaultData)(nil)
+)
+
+type flagDataTableType struct {
+	s parse.StructInfo
+	z []interface{}
+}
+
+// Schema returns a schema name in SQL database ("public").
+func (v *flagDataTableType) Schema() string {
+	return v.s.SQLSchema
+}
+
+// Name returns a view or table name in SQL database ("flags").
+func (v *flagDataTableType) Name() string {
+	return v.s.SQLName
+}
+
+// Columns returns a new slice of column names for that view or table in SQL database.
+func (v *flagDataTableType) Columns() []string {
+	return []string{
+		"flag_name",
+		"enable",
+		"data",
+		"active_from",
+		"updated_at",
+	}
+}
+
+// NewStruct makes a new struct for that view or table.
+func (v *flagDataTableType) NewStruct() reform.Struct {
+	return new(FlagData)
+}
+
+// NewRecord makes a new record for that table.
+func (v *flagDataTableType) NewRecord() reform.Record {
+	return new(FlagData)
+}
+
+// PKColumnIndex returns an index of primary key column for that table in SQL database.
+func (v *flagDataTableType) PKColumnIndex() uint {
+	return uint(v.s.PKFieldIndex)
+}
+
+// FlagDataTable represents flags view or table in SQL database.
+var FlagDataTable = &flagDataTableType{
+	s: parse.StructInfo{
+		Type:      "FlagData",
+		SQLSchema: "public",
+		SQLName:   "flags",
+		Fields: []parse.FieldInfo{
+			{Name: "FlagName", Type: "string", Column: "flag_name"},
+			{Name: "Enable", Type: "bool", Column: "enable"},
+			{Name: "Data", Type: "json.RawMessage", Column: "data"},
+			{Name: "ActiveFrom", Type: "time.Time", Column: "active_from"},
+			{Name: "UpdatedAt", Type: "time.Time", Column: "updated_at"},
+		},
+		PKFieldIndex: 0,
+	},
+	z: new(FlagData).Values(),
+}
+
+// String returns a string representation of this struct or record.
+func (s FlagData) String() string {
+	res := make([]string, 5)
+	res[0] = "FlagName: " + reform.Inspect(s.FlagName, true)
+	res[1] = "Enable: " + reform.Inspect(s.Enable, true)
+	res[2] = "Data: " + reform.Inspect(s.Data, true)
+	res[3] = "ActiveFrom: " + reform.Inspect(s.ActiveFrom, true)
+	res[4] = "UpdatedAt: " + reform.Inspect(s.UpdatedAt, true)
+	return strings.Join(res, ", ")
+}
+
+// Values returns a slice of struct or record field values.
+// Returned interface{} values are never untyped nils.
+func (s *FlagData) Values() []interface{} {
+	return []interface{}{
+		s.FlagName,
+		s.Enable,
+		s.Data,
+		s.ActiveFrom,
+		s.UpdatedAt,
+	}
+}
+
+// Pointers returns a slice of pointers to struct or record fields.
+// Returned interface{} values are never untyped nils.
+func (s *FlagData) Pointers() []interface{} {
+	return []interface{}{
+		&s.FlagName,
+		&s.Enable,
+		&s.Data,
+		&s.ActiveFrom,
+		&s.UpdatedAt,
+	}
+}
+
+// View returns View object for that struct.
+func (s *FlagData) View() reform.View {
+	return FlagDataTable
+}
+
+// Table returns Table object for that record.
+func (s *FlagData) Table() reform.Table {
+	return FlagDataTable
+}
+
+// PKValue returns a value of primary key for that record.
+// Returned interface{} value is never untyped nil.
+func (s *FlagData) PKValue() interface{} {
+	return s.FlagName
+}
+
+// PKPointer returns a pointer to primary key field for that record.
+// Returned interface{} value is never untyped nil.
+func (s *FlagData) PKPointer() interface{} {
+	return &s.FlagName
+}
+
+// HasPK returns true if record has non-zero primary key set, false otherwise.
+func (s *FlagData) HasPK() bool {
+	return s.FlagName != FlagDataTable.z[FlagDataTable.s.PKFieldIndex]
+}
+
+// SetPK sets record primary key, if possible.
+//
+// Deprecated: prefer direct field assignment where possible: s.FlagName = pk.
+func (s *FlagData) SetPK(pk interface{}) {
+	reform.SetPK(s, pk)
+}
+
+// check interfaces
+var (
+	_ reform.View   = FlagDataTable
+	_ reform.Struct = (*FlagData)(nil)
+	_ reform.Table  = FlagDataTable
+	_ reform.Record = (*FlagData)(nil)
+	_ fmt.Stringer  = (*FlagData)(nil)
+)
+
 func init() {
 	parse.AssertUpToDate(&FlagTable.s, new(Flag))
+	parse.AssertUpToDate(&FlagDefaultDataTable.s, new(FlagDefaultData))
+	parse.AssertUpToDate(&FlagDataTable.s, new(FlagData))
 }
