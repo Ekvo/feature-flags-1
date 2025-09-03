@@ -2,7 +2,6 @@
 package config
 
 import (
-	"errors"
 	"feature-flags-1/lib/validate"
 	"fmt"
 	"log"
@@ -12,11 +11,10 @@ import (
 	"github.com/joho/godotenv"
 )
 
-var ErrConfigEmpty = errors.New("empty")
-
 // Config - contains url for database, server port with server network, secret key for jwt
 type Config struct {
 	DB         DataBaseConfig  `envPrefix:"DB_"`
+	Cache      CacheLRUConfig  `envPrefix:"LRU_"`
 	Migrations MigrationConfig `envPrefix:"MIGRATION_"`
 	Server     ServerConfig    `envPrefix:"SRV_"`
 }
@@ -39,6 +37,7 @@ func NewConfig(pathToEnv string) (*Config, error) {
 	return cfg, nil
 }
 
+// получаем данные из ENV, создаем на их основе DSN для бд, миграции
 func (cfg *Config) parse(pathToEnv string) error {
 	if err := godotenv.Load(pathToEnv); err != nil {
 		// work with ENV
@@ -83,12 +82,16 @@ func (cfgDB *DataBaseConfig) url() string {
 	)
 }
 
+type CacheLRUConfig struct {
+	Size int           `env:"SIZE" validate:"required,gte=1,lte=1000"`
+	TTL  time.Duration `env:"TTL" validate:"required,gt=0"`
+}
+
 type MigrationConfig struct {
 	PathToMigrations string `env:"PATH" validate:"required,noSpaceBeginEnd"`
 	DBURL            string `env:"-"`
 }
 
-// данные для сервера
 type ServerConfig struct {
 	Port string `env:"PORT" validate:"required,isPositiveNumber"`
 	HOST string `env:"HOST" validate:"required"`

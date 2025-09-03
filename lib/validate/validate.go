@@ -22,18 +22,12 @@ func NewValidate() error {
 	if err := registerIsPositiveNumber(); err != nil {
 		return err
 	}
-	if err := registerIsRFC3339(); err != nil {
-		return err
-	}
+	//if err := registerIsRFC3339(); err != nil {
+	//	return err
+	//}
 	if err := registerNotEmptySlice(); err != nil {
 		return err
 	}
-	//if err := registerIsLoggerHandler(); err != nil {
-	//	return err
-	//}
-	//if err := registerIsLoggerLevel(); err != nil {
-	//	return err
-	//}
 
 	return nil
 }

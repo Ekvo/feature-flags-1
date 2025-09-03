@@ -35,9 +35,7 @@ func (lf *LisFlagNameDecode) SliceOfFlags() ([]string, bool) {
 	if !lf.decoded {
 		return nil, false
 	}
-	flags := make([]string, len(lf.FlagNames))
-	copy(flags, lf.FlagNames)
-	return flags, true
+	return lf.FlagNames, true
 }
 
 func (lf *LisFlagNameDecode) FlagModel() (*models.Flag, bool) {

@@ -49,11 +49,12 @@ func main() {
 	}
 	defer db.Close()
 	if err = db.Ping(); err != nil {
-		log.Fatal("Failed to ping database: ", err)
+		log.Printf("main: db.Ping error - {%v}", err)
+		return
 	}
 
 	reformDB := reform.NewDB(db, postgresql.Dialect, reform.NewPrintfLogger(log.Printf))
-	cache := expirable.NewLRU[string, models.Flag](128, nil, 5*time.Minute)
+	cache := expirable.NewLRU[string, models.Flag](cfg.Cache.Size, nil, cfg.Cache.TTL)
 	flagService := service.NewFlagService(reformDB, cache)
 
 	app := fiber.New(fiber.Config{
@@ -61,14 +62,14 @@ func main() {
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  cfg.Server.ShutDown,
 	})
-
 	routes := transport.NewTransport(app)
 	routes.Routes(flagService)
 
 	go func() {
 		addr := net.JoinHostPort(cfg.Server.HOST, cfg.Server.Port)
 		if err := app.Listen(addr); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("Ошибка при запуске сервера: %v", err)
+			log.Printf("go main:app.Listen error - {%v}", err)
+			return
 		}
 	}()
 
@@ -85,7 +86,8 @@ func main() {
 	defer cancel()
 
 	if err := app.ShutdownWithContext(ctx); err != nil {
-		log.Fatalf("Ошибка при graceful shutdown: %v", err)
+		log.Printf("main: app.Shutdown error - {%v}", err)
+		return
 	}
 
 	log.Println("Сервер остановлен корректно.")

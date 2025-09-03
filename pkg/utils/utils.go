@@ -35,6 +35,7 @@ func DecodeJSON(req *fasthttp.Request, obj any) error {
 	return dec.Decode(obj)
 }
 
+// формат логированя ошибки
 func LogMessage(op string, message string) {
 	log.Printf("path: {%s} error : {%s};\n", op, message)
 }

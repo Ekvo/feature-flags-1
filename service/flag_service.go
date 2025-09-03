@@ -161,7 +161,7 @@ func (s *FlagService) ListFlags(ctx context.Context, flagsName []string, flagTyp
 
 	// не знаю как лучше Этот блок с вопросом
 	// если flagsName!=nil здесь нужно реализовать взятие из кеша, и поштучно вычитать из flagsName
-	// при flagsName==nil нужно создать массив и записывать полученные флаги, потом делаnm WHERE NOT IN
+	// при flagsName==nil нужно создать массив и записывать полученные флаги, потом делаем WHERE NOT IN
 	// или все всегда из базы
 
 	var flags []reform.Struct
@@ -170,7 +170,7 @@ func (s *FlagService) ListFlags(ctx context.Context, flagsName []string, flagTyp
 	if flagsName == nil {
 		flags, err = s.db.WithContext(ctx).SelectAllFrom(models.FlagTable, "")
 	} else {
-		args := []any{}
+		args := make([]any, 0, len(flagsName))
 		for _, name := range flagsName {
 			args = append(args, name)
 		}

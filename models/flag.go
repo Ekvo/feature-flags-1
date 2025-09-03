@@ -155,18 +155,18 @@ func (Flag) TableName() string {
 	return "public.flags"
 }
 
-// BeforeInsert sets CreatedAt before inserting a new record.
-func (f *Flag) BeforeInsert() error {
-	if f.CreatedAt.IsZero() {
-		f.CreatedAt = time.Now().UTC()
-	}
-	return nil
-}
-
-// BeforeUpdate sets CreatedAt if needed (optional).
-func (f *Flag) BeforeUpdate() error {
-	if f.CreatedAt.IsZero() {
-		f.CreatedAt = time.Now().UTC()
-	}
-	return nil
-}
+//// BeforeInsert sets CreatedAt before inserting a new record.
+//func (f *Flag) BeforeInsert() error {
+//	if f.CreatedAt.IsZero() {
+//		f.CreatedAt = time.Now().UTC()
+//	}
+//	return nil
+//}
+//
+//// BeforeUpdate sets CreatedAt if needed (optional).
+//func (f *Flag) BeforeUpdate() error {
+//	if f.CreatedAt.IsZero() {
+//		f.CreatedAt = time.Now().UTC()
+//	}
+//	return nil
+//}

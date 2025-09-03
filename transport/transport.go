@@ -19,13 +19,15 @@ func (t *Transport) Routes(flagService *service.FlagService) {
 	app := t.app
 
 	/*
-		model/flags.go
-		определяем с каким типом флага работаем
-			const (
-				StandartFlagData = iota + 1 // работаем с форматом FlagData
-				DefaultFlagData             // FlagDefaultData
-				FullFlagData                // Flag
-			)
+		   :data_type
+
+			model/flags.go
+			определяем с каким типом флага работаем
+				const (
+					StandartFlagData = iota + 1 // работаем с форматом FlagData
+					DefaultFlagData             // FlagDefaultData
+					FullFlagData                // Flag
+				)
 	*/
 
 	app.Get("/flags/:data_type", RetrieveListOfFlags(flagService))
