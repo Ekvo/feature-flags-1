@@ -12,13 +12,22 @@ import (
 	"time"
 )
 
+var ErrInvalidTypeOfFlag = errors.New("invalid type of flag")
+
+type FlagConstructor interface {
+	FlagModel() (*Flag, bool)
+}
+
+// определяем с каким типом флага работаем
 const (
-	StandartFlagData = iota + 1
-	DefaultFlagData
-	FullFlagData
+	StandartFlagData = iota + 1 // работаем с форматом FlagData
+	DefaultFlagData             // FlagDefaultData
+	FullFlagData                // Flag
 )
 
-var ErrInvalidTypeOfFlag = errors.New("invalid type of flag")
+func ValidDataType(dataType int) bool {
+	return dataType == FullFlagData || dataType == DefaultFlagData || dataType == StandartFlagData
+}
 
 //reform:public.flags
 type Flag struct {
@@ -45,7 +54,9 @@ func (f *Flag) Decode(c *fiber.Ctx) error {
 }
 
 func (f *Flag) FlagModel() (*Flag, bool) {
-	f.UpdatedAt = f.CreatedAt
+	if f.UpdatedAt.IsZero() {
+		f.UpdatedAt = f.CreatedAt
+	}
 	return f, true
 }
 

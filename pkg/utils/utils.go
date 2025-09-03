@@ -4,11 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"github.com/valyala/fasthttp"
+	"log"
 	"mime"
-	"sort"
-	"strings"
 )
 
 var (
@@ -37,16 +35,6 @@ func DecodeJSON(req *fasthttp.Request, obj any) error {
 	return dec.Decode(obj)
 }
 
-// Message - contain key / value for response
-type Message map[string]any
-
-// create line to response format {key1:value2},{key2,value2}...
-// sort.Strings make the string predictable
-func (msg Message) String() string {
-	lineMsg := make([]string, 0, len(msg))
-	for k, v := range msg {
-		lineMsg = append(lineMsg, fmt.Sprintf(`{%s:%v}`, k, v))
-	}
-	sort.Strings(lineMsg)
-	return strings.Join(lineMsg, ",")
+func LogMessage(op string, message string) {
+	log.Printf("path: {%s} error : {%s};\n", op, message)
 }

@@ -4,18 +4,25 @@ import (
 	"context"
 	"errors"
 	"feature-flags-1/models"
+	"feature-flags-1/pkg/utils"
 	"github.com/hashicorp/golang-lru/v2/expirable"
 	"gopkg.in/reform.v1"
 )
 
-var ErrServiceInternalError = errors.New("internal error")
+var (
+	ErrServiceInternalError = errors.New("internal error")
+	ErrServiceNotFound      = errors.New("not found")
+	ErrServiceAlreadyExists = errors.New("already exists")
+	ErrServiceFlagsNotFound = errors.New("flags not found")
+)
 
+// сервис для работы с базой и кешем
 type FlagService struct {
 	db    *reform.DB
-	cache *expirable.LRU[string, *models.Flag]
+	cache *expirable.LRU[string, models.Flag]
 }
 
-func NewFlagService(db *reform.DB, cache *expirable.LRU[string, *models.Flag]) *FlagService {
+func NewFlagService(db *reform.DB, cache *expirable.LRU[string, models.Flag]) *FlagService {
 	return &FlagService{
 		db:    db,
 		cache: cache,
@@ -24,12 +31,18 @@ func NewFlagService(db *reform.DB, cache *expirable.LRU[string, *models.Flag]) *
 
 // GetFlag возвращает флаг по имени
 func (s *FlagService) GetFlag(ctx context.Context, name string, flagType int) (any, error) {
+	const op = `service.GetFlag`
+
 	flag, ok := s.cache.Get(name)
 	if !ok {
-		flag = &models.Flag{}
-		if err := s.db.WithContext(ctx).FindByPrimaryKeyTo(flag, name); err != nil {
-			return nil, err
+		if err := s.db.WithContext(ctx).FindByPrimaryKeyTo(&flag, name); err != nil {
+			utils.LogMessage(op+`.FindByPrimaryKeyTo`, err.Error())
+			if errors.Is(err, reform.ErrNoRows) {
+				return nil, ErrServiceNotFound
+			}
+			return nil, ErrServiceInternalError
 		}
+		// впринципе можно и без горутин, но они дешевые, так что добавил
 		go func() {
 			select {
 			case <-ctx.Done():
@@ -40,9 +53,10 @@ func (s *FlagService) GetFlag(ctx context.Context, name string, flagType int) (a
 		}()
 	}
 
-	resFlag, err := models.FlagFactory(flag, flagType)
+	resFlag, err := models.FlagFactory(&flag, flagType)
 	if err != nil {
-		return nil, err
+		utils.LogMessage(op+`.FindByPrimaryKeyTo`, err.Error())
+		return nil, ErrServiceInternalError
 	}
 
 	return resFlag, nil
@@ -50,25 +64,43 @@ func (s *FlagService) GetFlag(ctx context.Context, name string, flagType int) (a
 
 // CreateFlag создает новый флаг
 func (s *FlagService) CreateFlag(flag *models.Flag) error {
-	return s.db.Insert(flag)
+	const op = `service.CreateFlag`
+
+	err := s.db.Insert(flag)
+	if err != nil {
+		utils.LogMessage(op+`.Insert`, err.Error())
+		return ErrServiceAlreadyExists
+	}
+
+	return nil
 }
 
 // UpdateFlag обновляет существующий флаг
 func (s *FlagService) UpdateFlag(ctx context.Context, newFlag *models.Flag, flagType int) error {
+	const op = `service.UpdateFlag`
+
+	// Важно, можно сделать через 1 запрос с RETURNING flag_name
+	// оставил с 2 запросами, чтобы не ломать стиль кода, да  и интересно узнать твое мнение
+
 	oldFlag, ok := s.cache.Get(newFlag.FlagName)
 	if !ok {
-		oldFlag = &models.Flag{}
-		if err := s.db.WithContext(ctx).FindByPrimaryKeyTo(oldFlag, newFlag.FlagName); err != nil {
-			return err
+		if err := s.db.WithContext(ctx).FindByPrimaryKeyTo(&oldFlag, newFlag.FlagName); err != nil {
+			utils.LogMessage(op+`.FindByPrimaryKeyTo`, err.Error())
+			if errors.Is(err, reform.ErrNoRows) {
+				return ErrServiceNotFound
+			}
+			return ErrServiceInternalError
 		}
 	}
 
-	if err := setUpdateFields(oldFlag, newFlag, flagType); err != nil {
-		return err
+	if err := setUpdateFields(&oldFlag, newFlag, flagType); err != nil {
+		utils.LogMessage(op+`.setUpdateFields`, err.Error())
+		return ErrServiceInternalError
 	}
 
-	if err := s.db.WithContext(ctx).Update(oldFlag); err != nil {
-		return err
+	if err := s.db.WithContext(ctx).Update(&oldFlag); err != nil {
+		utils.LogMessage(op+`.setUpdateFields`, err.Error())
+		return ErrServiceInternalError
 	}
 
 	go func() {
@@ -83,14 +115,15 @@ func (s *FlagService) UpdateFlag(ctx context.Context, newFlag *models.Flag, flag
 	return nil
 }
 
+// обновляем данные по типу
 func setUpdateFields(oldFlag, newFlag *models.Flag, flagType int) error {
 	switch flagType {
 	case models.StandartFlagData:
-		oldFlag.Data = newFlag.Data // JSONB как байты
+		oldFlag.Data = newFlag.Data
 	case models.DefaultFlagData:
 		oldFlag.DefaultData = newFlag.DefaultData
 	default:
-		return ErrServiceInternalError
+		return models.ErrInvalidTypeOfFlag
 	}
 	oldFlag.Enable = newFlag.Enable
 	oldFlag.ActiveFrom = newFlag.ActiveFrom
@@ -100,9 +133,15 @@ func setUpdateFields(oldFlag, newFlag *models.Flag, flagType int) error {
 
 // DeleteFlag удаляет флаг по имени
 func (s *FlagService) DeleteFlag(ctx context.Context, name string) error {
+	const op = `service.DeleteFlag`
+
 	flag := &models.Flag{FlagName: name}
 	if err := s.db.WithContext(ctx).Delete(flag); err != nil {
-		return err
+		utils.LogMessage(op+`.Delete`, err.Error())
+		if errors.Is(err, reform.ErrNoRows) {
+			return ErrServiceNotFound
+		}
+		return ErrServiceInternalError
 	}
 	go func() {
 		select {
@@ -117,15 +156,33 @@ func (s *FlagService) DeleteFlag(ctx context.Context, name string) error {
 }
 
 // ListFlags возвращает все флаги
-func (s *FlagService) ListFlags(ctx context.Context, flagType int) ([]any, error) {
-	//view, err := getView(flag)
-	//if err != nil {
-	//	return nil, err
-	//}
+func (s *FlagService) ListFlags(ctx context.Context, flagsName []string, flagType int) ([]any, error) {
+	const op = `service.ListFlags`
 
-	flags, err := s.db.WithContext(ctx).SelectAllFrom(models.FlagTable, "")
+	// не знаю как лучше Этот блок с вопросом
+	// если flagsName!=nil здесь нужно реализовать взятие из кеша, и поштучно вычитать из flagsName
+	// при flagsName==nil нужно создать массив и записывать полученные флаги, потом делаnm WHERE NOT IN
+	// или все всегда из базы
+
+	var flags []reform.Struct
+	var err error
+
+	if flagsName == nil {
+		flags, err = s.db.WithContext(ctx).SelectAllFrom(models.FlagTable, "")
+	} else {
+		args := []any{}
+		for _, name := range flagsName {
+			args = append(args, name)
+		}
+		flags, err = s.db.WithContext(ctx).FindAllFrom(models.FlagTable, "flag_name", args...)
+	}
+
 	if err != nil {
-		return nil, err
+		utils.LogMessage(op+`.SelectAllFrom`, err.Error())
+		if errors.Is(err, reform.ErrNoRows) {
+			return nil, ErrServiceFlagsNotFound
+		}
+		return nil, ErrServiceInternalError
 	}
 	listOfFlags := make([]*models.Flag, len(flags))
 	for i, f := range flags {
@@ -138,14 +195,18 @@ func (s *FlagService) ListFlags(ctx context.Context, flagType int) ([]any, error
 			case <-ctx.Done():
 				return
 			default:
-				s.cache.Add(flag.FlagName, flag)
+				s.cache.Add(flag.FlagName, *flag)
 			}
 		}
 	}()
 
-	response, err := s.listFlagFactory(ctx, listOfFlags, flagType, 1)
+	response, err := s.listFlagFactory(ctx, listOfFlags, flagType, 5)
 	if err != nil {
-		return nil, err
+		utils.LogMessage(op+`.listFlagFactory`, err.Error())
+		if errors.Is(err, context.Canceled) {
+			return nil, err
+		}
+		return nil, ErrServiceInternalError
 	}
 
 	return response, nil

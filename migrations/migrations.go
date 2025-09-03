@@ -16,6 +16,8 @@ import (
 	"feature-flags-1/config"
 )
 
+// Миграции взял из своего стороннего проекта
+
 // Migration - contain connection to *sql.DB, *pgx.Config, driverName for db, dbURL, pathToMigrate
 type Migration struct {
 	conn   *sql.DB

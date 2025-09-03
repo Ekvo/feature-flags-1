@@ -6,9 +6,17 @@ import (
 	"sync"
 )
 
+// ЗАЧЕМ?
+// хотел сделать с контекстом
+// не знаю как часто и как много мы будем запрашивать флаги
+// да и инересно узнатль, понимаю контекст или нет)
+
+// разбрасываем по каналам флаги из массива, потом в воркерах == кол-ву каналов, запускам обработку, записываем в результирующий канал
+// data->fanout->fanin->result
+
 // flagComputeпарсим флаг, с провекркой на ctx
 type flagCompute struct {
-	res  any // DTO объект FlagDefaultData, FlagData,Flag
+	res  any // DTO объект FlagDefaultData, FlagData, Flag
 	flag *models.Flag
 	err  error
 }

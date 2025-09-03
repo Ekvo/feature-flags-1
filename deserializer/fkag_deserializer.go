@@ -8,11 +8,13 @@ import (
 
 var ErrFlagDecodeModel = errors.New("flag deserialize failed")
 
+// правило получения флага из запроса и возврат *models.Flag для работы с базой
 type FlagDecode interface {
 	Decode(c *fiber.Ctx) error
-	FlagModel() (*models.Flag, bool)
+	models.FlagConstructor
 }
 
+// фабрика для полчения типа лвага
 func NewFlagDecode(flagType int) (FlagDecode, error) {
 	switch flagType {
 	case models.StandartFlagData:
