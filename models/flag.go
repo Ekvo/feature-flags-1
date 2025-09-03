@@ -22,18 +22,22 @@ var ErrInvalidTypeOfFlag = errors.New("invalid type of flag")
 
 //reform:public.flags
 type Flag struct {
-	FlagName    string          `reform:"flag_name,pk" json:"flag_name"`
-	Enable      bool            `reform:"enable" json:"enable"`
-	Data        json.RawMessage `reform:"data" json:"data"`
-	DefaultData json.RawMessage `reform:"default_data" json:"default_data"`
-	ActiveFrom  time.Time       `reform:"active_from" json:"active_from"`
-	CreatedUser string          `reform:"created_user" json:"created_user"`
-	CreatedAt   time.Time       `reform:"created_at" json:"created_at"`
-	UpdatedAt   time.Time       `reform:"updated_at" json:"updated_at"`
+	FlagName    string          `reform:"flag_name,pk" json:"flag_name" validate:"required,noSpaceBeginEnd"`
+	Enable      bool            `reform:"enable" json:"enable" validate:"required"`
+	Data        json.RawMessage `reform:"data" json:"data" validate:"required,json"`
+	DefaultData json.RawMessage `reform:"default_data" json:"default_data" validate:"required,json"`
+	ActiveFrom  time.Time       `reform:"active_from" json:"active_from" validate:"required"`
+	CreatedUser string          `reform:"created_user" json:"created_user" validate:"required,email"`
+	CreatedAt   time.Time       `reform:"created_at" json:"created_at" validate:"required"`
+	UpdatedAt   time.Time       `reform:"updated_at" json:"updated_at" validate:"-"`
 }
 
 func (f *Flag) Decode(c *fiber.Ctx) error {
-	if err := c.BodyParser(f); err != nil {
+	if err := utils.DecodeJSON(c.Request(), f); err != nil {
+		return err
+	}
+
+	if err := validate.CheckObject(f); err != nil {
 		return err
 	}
 
@@ -72,17 +76,22 @@ func FlagFactory(flag *Flag, flagType int) (any, error) {
 
 //reform:public.flags
 type FlagDefaultData struct {
-	FlagName    string          `reform:"flag_name,pk" json:"flag_name"`
-	Enable      bool            `reform:"enable" json:"enable"`
-	DefaultData json.RawMessage `reform:"default_data" json:"default_data"`
-	ActiveFrom  time.Time       `reform:"active_from" json:"active_from"`
-	UpdatedAt   time.Time       `reform:"updated_at" json:"updated_at"`
+	FlagName    string          `reform:"flag_name,pk" json:"flag_name" validate:"required,noSpaceBeginEnd"`
+	Enable      bool            `reform:"enable" json:"enable" validate:"required"`
+	DefaultData json.RawMessage `reform:"default_data" json:"default_data" validate:"required,json"`
+	ActiveFrom  time.Time       `reform:"active_from" json:"active_from" validate:"required"`
+	UpdatedAt   time.Time       `reform:"updated_at" json:"updated_at" validate:"required"`
 }
 
 func (f *FlagDefaultData) Decode(c *fiber.Ctx) error {
-	if err := c.BodyParser(f); err != nil {
+	if err := utils.DecodeJSON(c.Request(), f); err != nil {
 		return err
 	}
+
+	if err := validate.CheckObject(f); err != nil {
+		return err
+	}
+
 	return nil
 }
 

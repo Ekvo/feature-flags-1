@@ -4,10 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"feature-flags-1/config"
 	"feature-flags-1/deserializer"
 	"feature-flags-1/lib/validate"
+	migration "feature-flags-1/migrations"
 	"feature-flags-1/models"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -35,8 +38,18 @@ func main() {
 		log.Fatalf("main: validate error - {%v}", err)
 	}
 
+	cfg, err := config.NewConfig(".env")
+	if err != nil {
+		log.Fatalf("main: config.NewConfig error - {%v}", err)
+	}
+
+	mig := migration.NewMigration(&cfg.Migrations)
+	if err := mig.Up(context.Background()); err != nil {
+		log.Fatalf("main: mig.Up error - {%v}", err)
+	}
+
 	// Подключение к БД
-	dsn := "postgres://ekvo:qwert12345@localhost/ekvodb?sslmode=disable"
+	dsn := cfg.DB.URL //"postgres://ekvo:qwert12345@localhost/ekvodb?sslmode=disable"
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		log.Fatal("Failed to connect to database: ", err)
@@ -191,7 +204,8 @@ func main() {
 
 	// === Запуск сервера в горутине ===
 	go func() {
-		if err := app.Listen(":8000"); err != nil && err != http.ErrServerClosed {
+		addr := net.JoinHostPort(cfg.Server.HOST, cfg.Server.Port)
+		if err := app.Listen(addr); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("Ошибка при запуске сервера: %v", err)
 		}
 	}()
@@ -205,7 +219,7 @@ func main() {
 	log.Println("Получен сигнал завершения, останавливаем сервер...")
 
 	// === Graceful shutdown ===
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cfg.Server.ShutDown)
 	defer cancel()
 
 	if err := app.ShutdownWithContext(ctx); err != nil {

@@ -30,4 +30,32 @@ curl -X PUT http://localhost:8000/flags/new_feature_enabled2/1 \
     "updated_at": "2025-04-05T10:00:00Z",
     "x": 1
   }'
+
+// h
+curl -X POST http://localhost:8000/flags \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "flag_name": "newFeatureBeta",
+    "enable": true,
+    "data": {"rollout": 0.5, "regions": ["us", "eu"]},
+    "default_data": {"rollout": 0.1},
+    "active_from": "2025-09-01T00:00:00Z",
+    "created_user": "admin@example.com",
+    "created_at": "2025-09-03T12:00:00Z"
+  }'
+
+curl -X POST http://localhost:8000/flags \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "flag_name": "newFeatureBeta",
+    "enable": true,
+    "data": {"rollout": 0.5, "regions": ["us", "eu"]},
+    "default_data": {"rollout": 0.1},
+    "active_from": "2025-09-01T00:00:00Z",
+    "created_user": "admin@example.com",
+    "created_at": "2025-09-03T12:00:00Z",
+    "updated_at": "2025-09-03T12:00:00Z"
+  }'
 ```
