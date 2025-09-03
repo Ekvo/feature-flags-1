@@ -8,11 +8,7 @@ import (
 	"gopkg.in/reform.v1"
 )
 
-const (
-	StandartFlagData = iota + 1
-	DefaultFlagData
-	FullFlagData
-)
+var ErrServiceInternalError = errors.New("internal error")
 
 type FlagService struct {
 	db    *reform.DB
@@ -44,37 +40,12 @@ func (s *FlagService) GetFlag(ctx context.Context, name string, flagType int) (a
 		}()
 	}
 
-	resFlag, err := flagFactory(flag, flagType)
+	resFlag, err := models.FlagFactory(flag, flagType)
 	if err != nil {
 		return nil, err
 	}
 
 	return resFlag, nil
-}
-
-func flagFactory(flag *models.Flag, flagType int) (any, error) {
-	switch flagType {
-	case StandartFlagData:
-		return models.FlagData{
-			FlagName:   flag.FlagName,
-			Enable:     flag.Enable,
-			Data:       flag.Data,
-			ActiveFrom: flag.ActiveFrom,
-			UpdatedAt:  flag.UpdatedAt,
-		}, nil
-	case DefaultFlagData:
-		return &models.FlagDefaultData{
-			FlagName:    flag.FlagName,
-			Enable:      flag.Enable,
-			DefaultData: flag.DefaultData,
-			ActiveFrom:  flag.ActiveFrom,
-			UpdatedAt:   flag.UpdatedAt,
-		}, nil
-	case FullFlagData:
-		return flag, nil
-	default:
-		return nil, errors.New("invalid flag type")
-	}
 }
 
 // CreateFlag создает новый флаг
@@ -112,16 +83,14 @@ func (s *FlagService) UpdateFlag(ctx context.Context, newFlag *models.Flag, flag
 	return nil
 }
 
-var ErrInternalError = errors.New("internal error")
-
 func setUpdateFields(oldFlag, newFlag *models.Flag, flagType int) error {
 	switch flagType {
-	case StandartFlagData:
+	case models.StandartFlagData:
 		oldFlag.Data = newFlag.Data // JSONB как байты
-	case DefaultFlagData:
+	case models.DefaultFlagData:
 		oldFlag.DefaultData = newFlag.DefaultData
 	default:
-		return ErrInternalError
+		return ErrServiceInternalError
 	}
 	oldFlag.Enable = newFlag.Enable
 	oldFlag.ActiveFrom = newFlag.ActiveFrom

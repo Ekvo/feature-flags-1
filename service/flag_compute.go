@@ -112,7 +112,7 @@ func getFlagByType(ctx context.Context, flagPrimary flagCompute, flaType int) fl
 		defer close(res)
 		flag := flagPrimary.flag
 		switch flaType {
-		case StandartFlagData:
+		case models.StandartFlagData:
 			res <- &models.FlagData{
 				FlagName:   flag.FlagName,
 				Enable:     flag.Enable,
@@ -121,7 +121,7 @@ func getFlagByType(ctx context.Context, flagPrimary flagCompute, flaType int) fl
 				UpdatedAt:  flag.UpdatedAt,
 			}
 
-		case DefaultFlagData:
+		case models.DefaultFlagData:
 			res <- &models.FlagDefaultData{
 				FlagName:    flag.FlagName,
 				Enable:      flag.Enable,

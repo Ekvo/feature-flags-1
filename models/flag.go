@@ -5,12 +5,20 @@ package models
 
 import (
 	"encoding/json"
+	"errors"
+	"feature-flags-1/lib/validate"
+	"feature-flags-1/pkg/utils"
+	"github.com/gofiber/fiber/v2"
 	"time"
 )
 
-type FlagResponse interface {
-	Flag | FlagData | FlagDefaultData
-}
+const (
+	StandartFlagData = iota + 1
+	DefaultFlagData
+	FullFlagData
+)
+
+var ErrInvalidTypeOfFlag = errors.New("invalid type of flag")
 
 //reform:public.flags
 type Flag struct {
@@ -24,6 +32,44 @@ type Flag struct {
 	UpdatedAt   time.Time       `reform:"updated_at" json:"updated_at"`
 }
 
+func (f *Flag) Decode(c *fiber.Ctx) error {
+	if err := c.BodyParser(f); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (f *Flag) FlagModel() (*Flag, bool) {
+	f.UpdatedAt = f.CreatedAt
+	return f, true
+}
+
+func FlagFactory(flag *Flag, flagType int) (any, error) {
+	switch flagType {
+	case StandartFlagData:
+		return &FlagData{
+			FlagName:   flag.FlagName,
+			Enable:     flag.Enable,
+			Data:       flag.Data,
+			ActiveFrom: flag.ActiveFrom,
+			UpdatedAt:  flag.UpdatedAt,
+		}, nil
+	case DefaultFlagData:
+		return &FlagDefaultData{
+			FlagName:    flag.FlagName,
+			Enable:      flag.Enable,
+			DefaultData: flag.DefaultData,
+			ActiveFrom:  flag.ActiveFrom,
+			UpdatedAt:   flag.UpdatedAt,
+		}, nil
+	case FullFlagData:
+		return flag, nil
+	default:
+		return nil, ErrInvalidTypeOfFlag
+	}
+}
+
 //reform:public.flags
 type FlagDefaultData struct {
 	FlagName    string          `reform:"flag_name,pk" json:"flag_name"`
@@ -33,13 +79,55 @@ type FlagDefaultData struct {
 	UpdatedAt   time.Time       `reform:"updated_at" json:"updated_at"`
 }
 
+func (f *FlagDefaultData) Decode(c *fiber.Ctx) error {
+	if err := c.BodyParser(f); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (f *FlagDefaultData) FlagModel() (*Flag, bool) {
+	var flag Flag
+
+	flag.FlagName = f.FlagName
+	flag.Enable = f.Enable
+	flag.DefaultData = f.DefaultData
+	flag.ActiveFrom = f.ActiveFrom
+	flag.UpdatedAt = f.UpdatedAt
+
+	return &flag, true
+}
+
 //reform:public.flags
 type FlagData struct {
-	FlagName   string          `reform:"flag_name,pk" json:"flag_name"`
-	Enable     bool            `reform:"enable" json:"enable"`
-	Data       json.RawMessage `reform:"data" json:"data"`
-	ActiveFrom time.Time       `reform:"active_from" json:"active_from"`
-	UpdatedAt  time.Time       `reform:"updated_at" json:"updated_at"`
+	FlagName   string          `reform:"flag_name,pk" json:"flag_name" validate:"required,noSpaceBeginEnd"`
+	Enable     bool            `reform:"enable" json:"enable" validate:"required"`
+	Data       json.RawMessage `reform:"data" json:"data" validate:"required,json"`
+	ActiveFrom time.Time       `reform:"active_from" json:"active_from" validate:"required"`
+	UpdatedAt  time.Time       `reform:"updated_at" json:"updated_at" validate:"required"`
+}
+
+func (f *FlagData) Decode(c *fiber.Ctx) error {
+	if err := utils.DecodeJSON(c.Request(), f); err != nil {
+		return err
+	}
+
+	if err := validate.CheckObject(f); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (f *FlagData) FlagModel() (*Flag, bool) {
+	var flag Flag
+
+	flag.FlagName = f.FlagName
+	flag.Enable = f.Enable
+	flag.Data = f.Data
+	flag.UpdatedAt = f.UpdatedAt
+
+	return &flag, true
 }
 
 // TableName returns the table name.

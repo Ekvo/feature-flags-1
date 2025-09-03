@@ -4,12 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"feature-flags-1/deserializer"
+	"feature-flags-1/lib/validate"
 	"feature-flags-1/models"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -22,7 +25,16 @@ import (
 	"github.com/hashicorp/golang-lru/v2/expirable"
 )
 
+var (
+	ErrParamName     = errors.New("'name' parameter is required")
+	ErrParamFlagType = errors.New("'flag_type' parameter is invalid")
+)
+
 func main() {
+	if err := validate.NewValidate(); err != nil {
+		log.Fatalf("main: validate error - {%v}", err)
+	}
+
 	// Подключение к БД
 	dsn := "postgres://ekvo:qwert12345@localhost/ekvodb?sslmode=disable"
 	db, err := sql.Open("pgx", dsn)
@@ -56,7 +68,7 @@ func main() {
 		dataType := c.Params("data_type")
 		flagType, err := strconv.Atoi(dataType)
 		if err != nil {
-			return c.Status(400).JSON(fiber.Map{"error": "invalid data type"})
+			return c.Status(400).JSON(fiber.Map{"error": ErrParamFlagType.Error()})
 		}
 
 		flags, err := flagService.ListFlags(c.Context(), flagType)
@@ -97,16 +109,27 @@ func main() {
 
 	// Создать флаг
 	app.Post("/flags", func(c *fiber.Ctx) error {
-		var flag models.Flag
-		if err := c.BodyParser(&flag); err != nil {
+		deserialize, _ := deserializer.NewFlagDecode(models.FullFlagData)
+
+		if err := deserialize.Decode(c); err != nil {
 			return c.Status(400).JSON(fiber.Map{"error": err.Error()})
 		}
 
-		if flag.FlagName == "" || len(flag.FlagName) > 255 {
-			return c.Status(400).JSON(fiber.Map{"error": "invalid flag_name"})
+		flag, ok := deserialize.FlagModel()
+		if !ok {
+			return c.Status(400).JSON(fiber.Map{"error": deserializer.ErrFlagDecodeModel.Error()})
 		}
 
-		if err := flagService.CreateFlag(&flag); err != nil {
+		//var flag models.Flag
+		//if err := c.BodyParser(&flag); err != nil {
+		//	return c.Status(400).JSON(fiber.Map{"error": err.Error()})
+		//}
+
+		//if flag.FlagName == "" || len(flag.FlagName) > 255 {
+		//	return c.Status(400).JSON(fiber.Map{"error": "invalid flag_name"})
+		//}
+
+		if err := flagService.CreateFlag(flag); err != nil {
 			return c.Status(500).JSON(fiber.Map{"error": err.Error()})
 		}
 		return c.Status(201).JSON(flag)
@@ -117,25 +140,34 @@ func main() {
 		dataType := c.Params("data_type")
 		flagType, err := strconv.Atoi(dataType)
 		if err != nil {
-			return c.Status(400).JSON(fiber.Map{"error": "invalid data type"})
+			return c.Status(400).JSON(fiber.Map{"error": ErrParamFlagType.Error()})
 		}
-		var newFlag models.Flag
-		//data := c.Body()
-		//
-		//if err := json.Unmarshal(data, &newFlag); err != nil {
-		//	return c.Status(400).JSON(fiber.Map{"error": err.Error()})
-		//}
-		var flagD models.FlagData
-
-		if err := c.BodyParser(&flagD); err != nil {
+		name := strings.TrimSpace(c.Params("name"))
+		if name == "" {
+			return c.Status(400).JSON(fiber.Map{"error": ErrParamName.Error()})
+		}
+		deserialize, err := deserializer.NewFlagDecode(flagType)
+		if err != nil {
 			return c.Status(400).JSON(fiber.Map{"error": err.Error()})
 		}
-		name := c.Params("name")
+		if err := deserialize.Decode(c); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": err.Error()})
+		}
+
+		newFlag, ok := deserialize.FlagModel()
+		if !ok {
+			return c.Status(400).JSON(fiber.Map{"error": deserializer.ErrFlagDecodeModel.Error()})
+		}
 		if newFlag.FlagName != name {
 			return c.Status(400).JSON(fiber.Map{"error": "flag_name mismatch"})
 		}
 
-		if err := flagService.UpdateFlag(c.Context(), &newFlag, flagType); err != nil {
+		//var newFlag models.Flag
+		//if err := c.BodyParser(&newFlag); err != nil {
+		//	return c.Status(400).JSON(fiber.Map{"error": err.Error()})
+		//}
+
+		if err := flagService.UpdateFlag(c.Context(), newFlag, flagType); err != nil {
 			return c.Status(500).JSON(fiber.Map{"error": err.Error()})
 		}
 
@@ -144,7 +176,10 @@ func main() {
 
 	// Удалить флаг
 	app.Delete("/flags/:name", func(c *fiber.Ctx) error {
-		name := c.Params("name")
+		name := strings.TrimSpace(c.Params("name"))
+		if name == "" {
+			return c.Status(400).JSON(fiber.Map{"error": ErrParamName.Error()})
+		}
 		if err := flagService.DeleteFlag(c.Context(), name); err != nil {
 			if errors.Is(err, reform.ErrNoRows) {
 				return c.Status(404).JSON(fiber.Map{"error": "Flag not found"})
